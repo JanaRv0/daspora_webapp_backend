@@ -10,6 +10,7 @@ import { StaffUser } from '../entities/staff-user.entity';
 import { ContentItem } from '../entities/content-item.entity';
 import { MediaAsset } from '../entities/media-asset.entity';
 import { CreateStaffDto } from '../common/dto';
+import { usesObjectStorage, putObject } from '../common/object-storage';
 async function importAsset(image: string, kind: string, ownerId: string) {
   const source = resolve('../webpage/public' + image);
   const bytes = await readFile(source);
@@ -18,8 +19,11 @@ async function importAsset(image: string, kind: string, ownerId: string) {
     extension === '.png' ? 'image/png' : extension === '.webp' ? 'image/webp' : 'image/jpeg';
   const relativePath = `${kind === 'team' ? 'team' : kind === 'partner' ? 'partners' : 'pages'}/seed/${randomUUID()}${extension}`;
   const destination = resolve(process.env.UPLOAD_ROOT || './uploads', relativePath);
-  await mkdir(dirname(destination), { recursive: true });
-  await copyFile(source, destination);
+  if (usesObjectStorage()) await putObject('website/' + relativePath, bytes, mimeType);
+  else {
+    await mkdir(dirname(destination), { recursive: true });
+    await copyFile(source, destination);
+  }
   const media = dataSource.getRepository(MediaAsset);
   return media.save(
     media.create({
@@ -60,6 +64,12 @@ async function seed() {
     await readFile(resolve('../webpage/src/lib/initial-content.json'), 'utf8'),
   );
   const repository = dataSource.getRepository(ContentItem);
+  // Only supplied real people and institutions belong in these categories.
+  // Archive earlier generated examples without deleting staff-created real records.
+  const removed = await repository.createQueryBuilder().update(ContentItem)
+    .set({ archived: true })
+    .where('"isDemo" = true AND kind IN (:...kinds) AND archived = false', { kinds: ['team', 'partner'] })
+    .execute();
   let count = 0;
   for (const record of records) {
     const existing = await repository.findOneBy({ kind: record.kind, slug: record.slug });
@@ -121,7 +131,7 @@ async function seed() {
   }
   await dataSource.destroy();
   console.log(
-    `Seed completed: ${count} supplied project records added. Existing content was preserved.`,
+    `Seed completed: ${count} supplied project records added; ${removed.affected || 0} fictional team/partner entries archived. Real existing content was preserved.`,
   );
 }
 seed().catch((e) => {

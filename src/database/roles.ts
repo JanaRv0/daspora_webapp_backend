@@ -22,7 +22,7 @@ async function roles() {
   );
   await client.query('GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA website TO website_runtime');
   await client.query('REVOKE ALL ON ALL TABLES IN SCHEMA dashboard FROM website_runtime');
-  for (const view of ['public_country_statistics', 'public_contacts']) {
+  for (const view of ['public_country_statistics', 'public_contacts', 'public_map_items']) {
     const r = await client.query('SELECT to_regclass($1) AS name', ['dashboard.' + view]);
     if (r.rows[0].name)
       await client.query('GRANT SELECT ON dashboard.' + view + ' TO website_runtime');

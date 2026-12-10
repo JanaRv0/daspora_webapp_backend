@@ -3,7 +3,9 @@ import 'dotenv/config';
 import { NestFactory } from '@nestjs/core';
 import { AppModule } from './modules/app.module';
 import { configureApp } from './common/configure-app';
+import { validateStorageConfiguration } from './common/object-storage';
 async function bootstrap() {
+  validateStorageConfiguration();
   if (
     !process.env.JWT_SECRET ||
     process.env.JWT_SECRET.length < 32 ||

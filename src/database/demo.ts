@@ -44,6 +44,9 @@ async function run() {
   await dataSource.initialize();
   const users = dataSource.getRepository(StaffUser),
     content = dataSource.getRepository(ContentItem);
+  await content.createQueryBuilder().update(ContentItem).set({ archived: true })
+    .where('"isDemo" = true AND kind IN (:...kinds) AND archived = false', { kinds: ['team', 'partner'] })
+    .execute();
   const seedAdmin = await users.findOneBy({
     email: process.env.ADMIN_EMAIL,
     role: 'admin',
@@ -237,8 +240,6 @@ async function run() {
   }
   const kinds: ContentKind[] = [
     'page',
-    'partner',
-    'team',
     'news',
     'event',
     'publication',
