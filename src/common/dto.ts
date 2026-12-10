@@ -76,6 +76,7 @@ export class ContentDto {
   @ValidateIf((o) => o.kind === 'event' || o.kind === 'conference' || o.eventDate !== undefined)
   @IsISO8601({ strict: true })
   eventDate?: string;
+  @IsOptional() @IsBoolean() eventTimeKnown?: boolean;
   @IsOptional() @IsISO8601({ strict: true }) endDate?: string;
   @IsOptional()
   @Transform(({ value }) => (typeof value === 'string' ? value.trim() : value))

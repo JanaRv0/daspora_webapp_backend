@@ -2,7 +2,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const PDFDocument = require('pdfkit');
 
-const outPath = path.resolve('c:/dashbora/Global_Health_Diasporas_Budget_and_Invoice.pdf');
+const outPath = path.resolve(__dirname, '../../Global_Health_Diasporas_Budget_and_Invoice.pdf');
 
 const doc = new PDFDocument({
   size: 'A4',
@@ -72,7 +72,7 @@ doc
   .font('Helvetica')
   .fontSize(8.8)
   .text(
-    'Complete design, engineering, database unification, and 12-month maintenance of the Global Health Diasporas public website (Next.js 15 + NestJS) and Migration Health Portal Workspace (React + NestJS + shared multi-schema PostgreSQL). Priced at a special Undergraduate Engineering Partner rate (60%+ below standard agency pricing).',
+    'Design, engineering, shared PostgreSQL integration and 12-month maintenance for the public website and Migration Health Portal workspace. Includes six months of Claude and ChatGPT subscriptions at $20 per service per month.',
     54,
     y + 24,
     { width: 487, lineGap: 1.5 },
@@ -126,6 +126,7 @@ const items = [
     desc: '12 months of bug fixes, security & dependency patches, automated PostgreSQL backup configuration, deployment assistance, and up to 4 hours/month of minor UI or content updates (cloud hosting/domain billed directly to client).',
     price: '$600.00',
   },
+  { num: '06', title: 'Claude and ChatGPT Subscriptions (6 Months)', desc: 'Claude: $20/month x 6 = $120. ChatGPT: $20/month x 6 = $120. Combined subscription allowance: $40/month for 6 months.', price: '$240.00' },
 ];
 
 items.forEach((item, idx) => {
@@ -158,12 +159,12 @@ doc
   .fillColor(FOREST)
   .font('Helvetica-Bold')
   .fontSize(10.5)
-  .text('TOTAL RECOMMENDED PACKAGE (Development + 1-Year Maintenance)', 54, y + 9);
+  .text('TOTAL PACKAGE INCLUDING 6-MONTH AI SUBSCRIPTIONS', 54, y + 9);
 doc
   .fillColor(FOREST)
   .font('Helvetica-Bold')
   .fontSize(12)
-  .text('$3,000.00 USD', 430, y + 8, { width: 112, align: 'right' });
+  .text('$3,240.00 USD', 430, y + 8, { width: 112, align: 'right' });
 doc.restore();
 
 y += 42;
@@ -177,24 +178,24 @@ const tiers = [
     name: 'OPTION A: Academic / Regional Tier',
     dev: 'Development: $1,400',
     maint: '1-Yr Maintenance: $400',
-    total: '$1,800 USD',
-    note: 'Best for local university department or direct faculty budget (~LKR 540k / ~INR 1.5L).',
+    total: '$2,040 USD',
+    note: 'Best for local university department or direct faculty budget (includes $240 AI subscriptions).',
     highlight: false,
   },
   {
     name: 'OPTION B: Recommended Partner Tier',
     dev: 'Development: $2,400',
     maint: '1-Yr Maintenance: $600',
-    total: '$3,000 USD',
-    note: 'Balanced full-stack rate + priority 12-month support (~LKR 900k / ~INR 2.5L).',
+    total: '$3,240 USD',
+    note: 'Balanced full-stack rate + priority 12-month support (includes $240 AI subscriptions).',
     highlight: true,
   },
   {
     name: 'OPTION C: International Grant Tier',
     dev: 'Development: $3,900',
     maint: '1-Yr Maintenance: $900',
-    total: '$4,800 USD',
-    note: 'For EU / UK / US funded research grants (still 70% below EU agency rates).',
+    total: '$5,040 USD',
+    note: 'Includes $240 for Claude and ChatGPT subscriptions over six months.',
     highlight: false,
   },
 ];
@@ -204,28 +205,28 @@ tiers.forEach((t, i) => {
   const x = 42 + i * (boxW + 9.5);
   doc.save();
   doc
-    .roundedRect(x, y, boxW, 88, 8)
+    .roundedRect(x, y, boxW, 100, 8)
     .fillAndStroke(t.highlight ? SAGE_CARD : WHITE, t.highlight ? LEAF : LINE);
   doc
     .fillColor(t.highlight ? LEAF : INK)
     .font('Helvetica-Bold')
-    .fontSize(8.5)
+    .fontSize(7.3)
     .text(t.name, x + 10, y + 10, { width: boxW - 20 });
   doc
     .fillColor(FOREST)
     .font('Helvetica-Bold')
     .fontSize(14)
-    .text(t.total, x + 10, y + 25);
+    .text(t.total, x + 10, y + 32);
   doc
     .fillColor(INK)
     .font('Helvetica-Bold')
     .fontSize(8)
-    .text(`${t.dev}  |  ${t.maint}`, x + 10, y + 44, { width: boxW - 20 });
+    .text(`${t.dev}  |  ${t.maint}`, x + 10, y + 50, { width: boxW - 20 });
   doc
     .fillColor(MUTED)
     .font('Helvetica')
     .fontSize(7.6)
-    .text(t.note, x + 10, y + 58, { width: boxW - 20, lineGap: 1 });
+    .text(t.note, x + 10, y + 70, { width: boxW - 20, lineGap: 1 });
   doc.restore();
 });
 
@@ -304,6 +305,7 @@ const invLines = [
   ['Shared Multi-Schema PostgreSQL DB, RBAC Security & Interactive Maps', '1 Architecture', '$600.00'],
   ['Undergraduate Academic Partner Discount (-25% on Development)', 'Partner Grant', '-$800.00'],
   ['Annual Maintenance, Backups, Security Updates & Support (12 Months)', '1 Year (12 Mo)', '$600.00'],
+  ['Claude + ChatGPT ($20 each/month x 6 months)', '6 Months', '$240.00'],
 ];
 
 invLines.forEach((row, i) => {
@@ -315,8 +317,8 @@ invLines.forEach((row, i) => {
   doc
     .fillColor(isDiscount ? LEAF : INK)
     .font(isDiscount ? 'Helvetica-Bold' : 'Helvetica')
-    .fontSize(9)
-    .text(row[0], 54, y2 + 8);
+    .fontSize(8)
+    .text(row[0], 54, y2 + 7, { width: 286 });
   doc.fillColor(MUTED).font('Helvetica').fontSize(8.5).text(row[1], 350, y2 + 8, { width: 80, align: 'center' });
   doc
     .fillColor(isDiscount ? LEAF : FOREST)
@@ -331,15 +333,15 @@ invLines.forEach((row, i) => {
 y2 += 6;
 doc.save();
 doc.roundedRect(295, y2, 258, 72, 8).fillAndStroke(SAGE_CARD, LEAF);
-doc.fillColor(MUTED).font('Helvetica').fontSize(9).text('Development Subtotal (After Partner Discount):', 307, y2 + 11);
+doc.fillColor(MUTED).font('Helvetica').fontSize(9).text('Net development subtotal:', 307, y2 + 11);
 doc.fillColor(INK).font('Helvetica-Bold').fontSize(9).text('$2,400.00', 465, y2 + 11, { width: 76, align: 'right' });
 
-doc.fillColor(MUTED).font('Helvetica').fontSize(9).text('1-Year Maintenance & Support (12 Months):', 307, y2 + 27);
-doc.fillColor(INK).font('Helvetica-Bold').fontSize(9).text('$600.00', 465, y2 + 27, { width: 76, align: 'right' });
+doc.fillColor(MUTED).font('Helvetica').fontSize(9).text('Maintenance + AI subscriptions:', 307, y2 + 27);
+doc.fillColor(INK).font('Helvetica-Bold').fontSize(9).text('$840.00', 465, y2 + 27, { width: 76, align: 'right' });
 
 doc.moveTo(307, y2 + 44).lineTo(541, y2 + 44).strokeColor(LINE).stroke();
 doc.fillColor(FOREST).font('Helvetica-Bold').fontSize(11).text('TOTAL INVOICE AMOUNT:', 307, y2 + 51);
-doc.fillColor(FOREST).font('Helvetica-Bold').fontSize(12.5).text('$3,000.00 USD', 440, y2 + 50, { width: 101, align: 'right' });
+doc.fillColor(FOREST).font('Helvetica-Bold').fontSize(12.5).text('$3,240.00 USD', 440, y2 + 50, { width: 101, align: 'right' });
 doc.restore();
 
 y2 += 88;
@@ -349,51 +351,21 @@ doc.fillColor(FOREST).font('Helvetica-Bold').fontSize(11).text('Payment Mileston
 y2 += 16;
 
 const milestones = [
-  ['Milestone 1 (50%) — Due Upon Staging Demo Approval', 'Full 4-app platform delivery & database verification', '$1,500.00 USD'],
-  ['Milestone 2 (30%) — Due Upon Live Server Deployment', 'Production deployment, SSL, domain & admin handover', '$900.00 USD'],
-  ['Milestone 3 (20%) — 1-Year Maintenance Activation', '12 months of backups, updates & up to 4 hrs/mo support', '$600.00 USD'],
+  ['Milestone 1 (50%) — Due Upon Staging Demo Approval', 'Full 4-app platform delivery & database verification', '$1,620.00 USD'],
+  ['Milestone 2 (30%) — Due Upon Live Server Deployment', 'Production deployment, SSL, domain & admin handover', '$972.00 USD'],
+  ['Milestone 3 (20%) — 1-Year Maintenance Activation', '12 months of backups, updates & up to 4 hrs/mo support', '$648.00 USD'],
 ];
 
 milestones.forEach((m) => {
   doc.save();
   doc.roundedRect(42, y2, 511, 24, 5).fillAndStroke(WHITE, LINE);
-  doc.fillColor(INK).font('Helvetica-Bold').fontSize(8.8).text(m[0], 54, y2 + 7);
-  doc.fillColor(MUTED).font('Helvetica').fontSize(8.2).text(m[1], 275, y2 + 7);
+  doc.fillColor(INK).font('Helvetica-Bold').fontSize(8.8).text(m[0], 54, y2 + 7, { width: 385 });
   doc.fillColor(FOREST).font('Helvetica-Bold').fontSize(9.2).text(m[2], 455, y2 + 7, { width: 87, align: 'right' });
   doc.restore();
   y2 += 28;
 });
 
 y2 += 10;
-
-// Bank Details & Signature Block
-doc.save();
-doc.roundedRect(42, y2, 248, 82, 8).fillAndStroke(SAGE_BG, LINE);
-doc.fillColor(LEAF).font('Helvetica-Bold').fontSize(8.5).text('PAYMENT / BANK TRANSFER DETAILS', 54, y2 + 10);
-doc
-  .fillColor(INK)
-  .font('Helvetica')
-  .fontSize(8.5)
-  .text(
-    'Account Holder: [Your Full Name]\nBank Name: [Your Bank Name]\nAccount / IBAN: [XXXX-XXXX-XXXX-XXXX]\nSWIFT / BIC: [XXXXXXXX]\nPayment Method: Bank Transfer / Wise / PayPal',
-    54,
-    y2 + 25,
-    { lineGap: 1.5 },
-  );
-
-doc.roundedRect(305, y2, 248, 82, 8).fillAndStroke(SAGE_BG, LINE);
-doc.fillColor(LEAF).font('Helvetica-Bold').fontSize(8.5).text('AUTHORIZATION & ACCEPTANCE', 317, y2 + 10);
-doc
-  .fillColor(MUTED)
-  .font('Helvetica')
-  .fontSize(8.2)
-  .text(
-    'Client Signature: ___________________________\n\nContractor Signature: _______________________\n\nDate: ___________________',
-    317,
-    y2 + 27,
-    { lineGap: 1.5 },
-  );
-doc.restore();
 
 // Footer Page 2
 doc

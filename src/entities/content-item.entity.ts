@@ -31,6 +31,7 @@ export interface ContentDocument {
   country?: string;
   category?: string;
   eventDate?: string;
+  eventTimeKnown?: boolean;
   endDate?: string;
   location?: string;
   doi?: string;
