@@ -40,6 +40,9 @@ export class ContentService {
     const ids = [...new Set(dto.mediaIds)];
     if (ids.length) {
       const files = await manager.getRepository(MediaAsset).findBy({ id: In(ids) });
+      const videos = files.filter(file => file.mimeType.startsWith('video/'));
+      if (videos.length && (user.role !== 'admin' || dto.kind !== 'page' || dto.slug !== 'about' || videos.length > 1))
+        throw new BadRequestException('Attach one featured video to the About page, using an administrator account.');
       if (
         files.length !== ids.length ||
         files.some((f) => user.role !== 'admin' && f.ownerId !== user.id)

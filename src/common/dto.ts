@@ -97,7 +97,7 @@ export class ContentDto {
   @IsUrl({ protocols: ['https'], require_protocol: true })
   @Length(1, 2048)
   videoUrl?: string;
-  @IsArray() @ArrayMaxSize(30) @IsUUID('4', { each: true }) mediaIds: string[];
+  @IsArray() @ArrayMaxSize(30) @IsUUID('all', { each: true }) mediaIds: string[];
   @IsOptional()
   @Transform(({ value }) => (typeof value === 'string' ? value.trim() : value))
   @IsString()

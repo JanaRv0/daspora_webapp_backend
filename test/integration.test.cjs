@@ -290,6 +290,35 @@ test('duplicate page addresses and staff emails return actionable errors', async
   assert.equal(email.body.code, 'EMAIL_IN_USE');
   assert.ok(email.body.fields.email);
 });
+test('About films require an administrator, valid MP4 boxes and a published About page', async () => {
+  const box = (type, payload) => { const header = Buffer.alloc(8); header.writeUInt32BE(8 + payload.length); header.write(type, 4); return Buffer.concat([header, payload]); };
+  // Container fixture exercises upload validation; browser playback uses a real encoded fixture.
+  const mp4 = Buffer.concat([box('ftyp', Buffer.from('isom\x00\x00\x00\x00mp42')), box('moov', Buffer.from('test-metadata')), box('mdat', Buffer.from('test-media'))]);
+  const denied = await http.post('/api/media/pages').set(auth(alice)).attach('file', mp4, { filename: 'film.mp4', contentType: 'video/mp4' });
+  assert.equal(denied.status, 400);
+  assert.equal((await http.post('/api/media/news').set(auth(alice)).attach('file', mp4, { filename: 'film.mp4', contentType: 'video/mp4' })).status, 400);
+  assert.equal((await http.post('/api/media/pages').set(auth(admin)).attach('file', mp4.subarray(0, -3), { filename: 'broken.mp4', contentType: 'video/mp4' })).status, 400);
+  const uploaded = await http.post('/api/media/pages').set(auth(admin)).attach('file', mp4, { filename: 'film.mp4', contentType: 'video/mp4' });
+  assert.equal(uploaded.status, 201, JSON.stringify(uploaded.body));
+  // Manual seeds use stable UUID v5 media IDs; those must remain editable too.
+  const id = randomUUID().slice(0, 14) + '5' + randomUUID().slice(15);
+  await db.query('UPDATE website.media_assets SET id=$1 WHERE id=$2', [id, uploaded.body.id]);
+  assert.equal((await http.get('/api/media/' + id)).status, 404);
+  assert.equal((await http.post('/api/manage/content').set(auth(admin)).send(document('wrong-video-page', { kind: 'page', mediaIds: [id] }))).status, 400);
+  const about = await http.post('/api/manage/content').set(auth(admin)).send(document('about', { kind: 'page', slug: 'about', mediaIds: [id] }));
+  assert.equal(about.status, 201, JSON.stringify(about.body));
+  assert.equal((await http.post('/api/manage/content/' + about.body.id + '/submit').set(auth(admin)).send({ revision: about.body.revision })).status, 201);
+  const published = await http.post('/api/manage/content/' + about.body.id + '/approve').set(auth(admin)).send({ revision: about.body.revision });
+  assert.equal(published.status, 201, JSON.stringify(published.body));
+  const download = await http.get('/api/media/' + id).set('Range', 'bytes=0-15');
+  assert.equal(download.status, 206);
+  assert.match(download.headers['content-type'], /video\/mp4/);
+  assert.match(download.headers['content-disposition'], /^inline;/);
+  const publicPage = await http.get('/api/content/page/about');
+  assert.equal(publicPage.status, 200);
+  assert.ok(publicPage.body.attachments.some(file => file.id === id && file.mimeType === 'video/mp4'));
+});
+
 test('uploads validate real contents, ownership and public visibility', async () => {
   const png = await sharp({ create: { width: 8, height: 8, channels: 3, background: '#08776d' } })
     .png()

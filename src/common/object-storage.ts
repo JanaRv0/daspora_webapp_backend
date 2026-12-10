@@ -36,9 +36,9 @@ export async function deleteObject(key: string) {
   const { client, bucket } = config();
   await client.send(new DeleteObjectCommand({ Bucket: bucket, Key: safeObjectKey(key) }));
 }
-export async function downloadUrl(key: string, mime?: string, disposition?: string) {
+export async function downloadUrl(key: string, mime?: string, disposition?: string, expiresIn = 60) {
   const { client, bucket } = config();
-  return getSignedUrl(client, new GetObjectCommand({ Bucket: bucket, Key: safeObjectKey(key), ResponseContentType: mime, ResponseContentDisposition: disposition, ResponseCacheControl: 'private, no-store' }), { expiresIn: 60 });
+  return getSignedUrl(client, new GetObjectCommand({ Bucket: bucket, Key: safeObjectKey(key), ResponseContentType: mime, ResponseContentDisposition: disposition, ResponseCacheControl: 'private, no-store' }), { expiresIn });
 }
 type PendingUpload = { key: string; owner: string; category: string; name: string; mime: string; size: number; expires: number };
 function signature(value: string) {
