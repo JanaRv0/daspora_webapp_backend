@@ -631,3 +631,44 @@ test('disabled staff sessions lose access immediately', async () => {
     .update({ email: 'bob-' + suffix + '@example.org' }, { active: false });
   assert.equal((await http.get('/api/auth/me').set(auth(bob))).status, 401);
 });
+
+test('dissemination groups research papers, conference papers and newsletters without categories', async () => {
+  const ids = {};
+  for (const kind of ['publication', 'conference', 'newsletter', 'news']) {
+    const created = await http.post('/api/manage/content').set(auth(alice)).send(document('dissemination-' + kind, { kind }));
+    assert.equal(created.status, 201, JSON.stringify(created.body));
+    ids[kind] = created.body.id;
+    const submitted = await http.post('/api/manage/content/' + created.body.id + '/submit').set(auth(alice)).send({ revision: created.body.revision });
+    assert.equal(submitted.status, 201, JSON.stringify(submitted.body));
+    const approved = await http.post('/api/manage/content/' + created.body.id + '/approve').set(auth(admin)).send({ revision: submitted.body.revision });
+    assert.equal(approved.status, 201, JSON.stringify(approved.body));
+  }
+  const all = await http.get('/api/content?scope=dissemination');
+  assert.equal(all.status, 200);
+  assert.deepEqual(all.body.items.filter(item => Object.values(ids).includes(item.id)).map(item => item.kind).sort(), ['conference', 'newsletter', 'publication']);
+  for (const [query, kinds] of [
+    ['disseminationType=publication', ['conference', 'publication']],
+    ['disseminationType=newsletter', ['newsletter']],
+    ['disseminationType=publication&paperType=research', ['publication']],
+    ['disseminationType=publication&paperType=conference', ['conference']],
+  ]) {
+    const result = await http.get('/api/content?scope=dissemination&' + query);
+    assert.equal(result.status, 200);
+    const selected = result.body.items.filter(item => Object.values(ids).includes(item.id));
+    assert.deepEqual(selected.map(item => item.kind).sort(), kinds);
+    assert.ok(result.body.items.every(item => !Object.hasOwn(item, 'category')));
+  }
+  const oldScope = await http.get('/api/content?scope=publications');
+  assert.equal(oldScope.status, 200);
+  assert.ok(oldScope.body.items.some(item => item.id === ids.newsletter));
+  const updates = await http.get('/api/content?scope=updates');
+  assert.equal(updates.status, 200);
+  assert.ok(!updates.body.items.some(item => item.id === ids.newsletter));
+  assert.equal((await http.get('/api/content?scope=dissemination&category=Old')).status, 400);
+  assert.equal((await http.get('/api/content?scope=dissemination&disseminationType=newsletter&paperType=conference')).status, 400);
+  for (const kind of ['publication', 'conference', 'newsletter']) {
+    const rejected = await http.post('/api/manage/content').set(auth(alice)).send(document('removed-category-' + kind, { kind, category: 'Old category' }));
+    assert.equal(rejected.status, 400);
+  }
+  assert.equal((await http.get('/api/manage/content?scope=dissemination')).status, 401);
+});

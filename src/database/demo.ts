@@ -201,6 +201,7 @@ async function run() {
       working.externalUrl = 'https://example.org';
     }
     if (kind === 'partner') working.externalUrl = 'https://example.org';
+    if (['publication', 'conference', 'newsletter'].includes(kind)) delete working.category;
     if (kind === 'publication') working.doi = '10.0000/demo-global-health-' + num;
     if (kind === 'video') {
       working.videoUrl = 'https://www.youtube.com/watch?v=aqz-KE-bpKQ';

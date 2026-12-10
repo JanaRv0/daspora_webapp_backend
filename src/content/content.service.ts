@@ -24,6 +24,8 @@ export class ContentService {
     user: StaffUser,
     manager: EntityManager,
   ): Promise<ContentDocument> {
+    if (['publication', 'conference', 'newsletter'].includes(dto.kind) && dto.category !== undefined)
+      throw new BadRequestException('Dissemination items use a publication or newsletter type. Category is not supported.');
     if (user.role !== 'admin' && GENERAL_KINDS.includes(dto.kind))
       throw new ForbiddenException('General website content is managed by Admin');
     if (dto.endDate && (!dto.eventDate || new Date(dto.endDate) < new Date(dto.eventDate)))
@@ -60,6 +62,15 @@ export class ContentService {
     };
   }
   async list(query: ContentQueryDto, user?: StaffUser) {
+    const dissemination = query.scope === 'dissemination' || query.scope === 'publications';
+    if ((query.disseminationType || query.paperType) && !dissemination)
+      throw new BadRequestException('Publication and newsletter filters require the dissemination scope.');
+    if ((dissemination || ['publication', 'conference', 'newsletter'].includes(query.kind || '')) && query.category !== undefined)
+      throw new BadRequestException('Category filtering is not supported for dissemination.');
+    if (query.disseminationType === 'newsletter' && query.paperType)
+      throw new BadRequestException('A newsletter cannot have a paper type.');
+    if (dissemination && query.kind && !['publication', 'conference', 'newsletter'].includes(query.kind))
+      throw new BadRequestException('Choose a research paper, conference paper or newsletter.');
     const b = this.db.getRepository(ContentItem).createQueryBuilder('c');
     if (user) {
       if (user.role !== 'admin')
@@ -73,8 +84,9 @@ export class ContentService {
     }
     if (query.scope) {
       const scopes: Record<string, string[]> = {
-        updates: ['news', 'event', 'meeting', 'newsletter', 'video', 'gallery'],
-        publications: ['publication', 'conference'],
+        updates: ['news', 'event', 'meeting', 'video', 'gallery'],
+        dissemination: ['publication', 'conference', 'newsletter'],
+        publications: ['publication', 'conference', 'newsletter'],
         partners: ['partner', 'team'],
         gallery: ['gallery'],
         events: ['event'],
@@ -95,6 +107,12 @@ export class ContentService {
     if (user && query.status) b.andWhere('c.status = :status', { status: query.status });
     if (user && query.mine === 'true') b.andWhere('c.creatorId = :mine', { mine: user.id });
     if (query.kind) b.andWhere('c.kind = :kind', { kind: query.kind });
+    if (dissemination && query.disseminationType)
+      b.andWhere('c.kind IN (:...disseminationKinds)', {
+        disseminationKinds: query.disseminationType === 'newsletter' ? ['newsletter'] : ['publication', 'conference'],
+      });
+    if (dissemination && query.paperType)
+      b.andWhere('c.kind = :paperKind', { paperKind: query.paperType === 'research' ? 'publication' : 'conference' });
     const field = user ? 'working' : 'published';
     if (query.dateFrom)
       b.andWhere(`c.${field} ->> 'eventDate' >= :dateFrom`, { dateFrom: query.dateFrom });
@@ -129,11 +147,13 @@ export class ContentService {
     };
   }
   publicItem(i: ContentItem, assets: MediaAsset[] = []) {
+    const document = { ...i.published };
+    if (['publication', 'conference', 'newsletter'].includes(i.kind)) delete document.category;
     return {
       id: i.id,
       isDemo: i.isDemo,
       kind: i.kind,
-      ...i.published,
+      ...document,
       attachments: (i.published?.mediaIds || [])
         .map((id) => assets.find((a) => a.id === id))
         .filter((a): a is MediaAsset => !!a)

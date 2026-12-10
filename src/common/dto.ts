@@ -73,7 +73,7 @@ export class ContentDto {
   @IsString()
   @Length(1, 80)
   category?: string;
-  @ValidateIf((o) => o.kind === 'event' || o.kind === 'conference' || o.eventDate !== undefined)
+  @ValidateIf((o) => o.kind === 'event' || o.eventDate !== undefined)
   @IsISO8601({ strict: true })
   eventDate?: string;
   @IsOptional() @IsBoolean() eventTimeKnown?: boolean;
@@ -130,8 +130,11 @@ export class ContentQueryDto {
   @IsOptional() @IsIn(['true']) mine?: string;
 
   @IsOptional()
-  @IsIn(['updates', 'publications', 'partners', 'gallery', 'events', 'pages', 'recurring'])
+  @IsIn(['updates', 'dissemination', 'publications', 'partners', 'gallery', 'events', 'pages', 'recurring'])
   scope?: string;
+
+  @IsOptional() @IsIn(['publication', 'newsletter']) disseminationType?: 'publication' | 'newsletter';
+  @IsOptional() @IsIn(['research', 'conference']) paperType?: 'research' | 'conference';
 
   @IsOptional() @IsIn(CONTENT_KINDS) kind?: ContentKind;
   @IsOptional() @IsString() @Length(0, 100) search?: string;
